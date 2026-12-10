@@ -204,6 +204,14 @@ baselineProfile {
 dependencies {
     baselineProfile(projects.baselineProfile)
 
+    // TachiyomiAT translation module
+    implementation(libs.mlkit.text.recognition)
+    implementation(libs.mlkit.text.recognition.chinese)
+    implementation(libs.mlkit.text.recognition.japanese)
+    implementation(libs.mlkit.text.recognition.korean)
+    implementation(libs.mlkit.text.translate)
+    implementation(libs.google.generativeai)
+
     implementation(projects.i18n)
     implementation(projects.icons.customMaterialSymbols)
     implementation(projects.icons.materialSymbols)

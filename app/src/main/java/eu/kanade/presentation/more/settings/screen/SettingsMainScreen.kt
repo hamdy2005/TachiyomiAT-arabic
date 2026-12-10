@@ -190,6 +190,12 @@ object SettingsMainScreen : Screen() {
             screen = SettingsReaderScreen,
         ),
         Item(
+            titleRes = MR.strings.pref_category_translations,
+            subtitleRes = MR.strings.pref_category_translations,
+            icon = MaterialSymbols.AutoMirroredRounded.ChromeReaderMode,
+            screen = SettingsTranslationScreen,
+        ),
+        Item(
             titleRes = MR.strings.pref_category_downloads,
             subtitleRes = MR.strings.pref_downloads_summary,
             icon = MaterialSymbols.Rounded.Download,

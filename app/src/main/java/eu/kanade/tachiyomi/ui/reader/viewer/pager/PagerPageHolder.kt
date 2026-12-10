@@ -2,21 +2,31 @@ package eu.kanade.tachiyomi.ui.reader.viewer.pager
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.PointF
 import android.view.LayoutInflater
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import androidx.core.view.isVisible
+import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.databinding.ReaderErrorBinding
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
+import eu.kanade.translation.data.TranslationFont
+import eu.kanade.translation.presentation.DEFAULT_MIN_FONT_SIZE_SP
+import eu.kanade.translation.presentation.PagerTranslationsView
+import eu.kanade.translation.translator.TextTranslatorLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
@@ -26,7 +36,10 @@ import okio.BufferedSource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.translation.TranslationPreferences
 import tachiyomi.i18n.MR
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 /**
  * View of the ViewPager that contains a page of a chapter.
@@ -36,7 +49,25 @@ class PagerPageHolder(
     readerThemedContext: Context,
     val viewer: PagerViewer,
     val page: ReaderPage,
+    // TachiyomiAT translation support
+    translationPreferences: TranslationPreferences = Injekt.get(),
+    private val targetLanguage: TextTranslatorLanguage =
+        TextTranslatorLanguage.fromPref(translationPreferences.translateToLanguage()),
+    private val font: TranslationFont = TranslationFont.resolveFor(
+        translationPreferences.translationFont(),
+        targetLanguage.code,
+        translationPreferences.translationFontAutoArabic().get(),
+    ),
+    private val isRtl: Boolean = TranslationFont.usesRtlScript(targetLanguage.code),
+    private val minFontSizeSp: Int = translationPreferences.minFontSize().get().toIntOrNull()
+        ?: DEFAULT_MIN_FONT_SIZE_SP,
+    private val allowOverflow: Boolean = translationPreferences.allowTextOverflow().get(),
+    readerPreferences: ReaderPreferences = Injekt.get(),
 ) : ReaderPageImageView(readerThemedContext), ViewPagerAdapter.PositionableView {
+
+    // TachiyomiAT translation support
+    private var showTranslations = true
+    private var translationsView: PagerTranslationsView? = null
 
     /**
      * Item that identifies this view. Needed by the adapter to not recreate views.
@@ -63,6 +94,16 @@ class PagerPageHolder(
 
     init {
         loadJob = scope.launch { loadPageAndProcessStatus() }
+        // TachiyomiAT translation support
+        showTranslations = readerPreferences.showTranslations().get()
+        readerPreferences.showTranslations().changes().onEach {
+            showTranslations = it
+            if (it) {
+                translationsView?.show()
+            } else {
+                translationsView?.hide()
+            }
+        }.launchIn(scope)
     }
 
     /**
@@ -106,7 +147,11 @@ class PagerPageHolder(
                             progressIndicator?.setProgress(value)
                         }
                     }
-                    Page.State.Ready -> setImage()
+                    Page.State.Ready -> {
+                        setImage()
+                        // TachiyomiAT translation support
+                        addTranslationsView()
+                    }
                     is Page.State.Error -> setError(state.error)
                 }
             }
@@ -254,6 +299,9 @@ class PagerPageHolder(
     override fun onImageLoaded() {
         super.onImageLoaded()
         progressIndicator?.hide()
+        // TachiyomiAT translation support
+        updateTranslationCoords()
+        translationsView?.show()
     }
 
     /**
@@ -262,6 +310,8 @@ class PagerPageHolder(
     override fun onImageLoadError(error: Throwable?) {
         super.onImageLoadError(error)
         setError(error)
+        // TachiyomiAT translation support
+        translationsView?.hide()
     }
 
     /**
@@ -270,6 +320,33 @@ class PagerPageHolder(
     override fun onScaleChanged(newScale: Float) {
         super.onScaleChanged(newScale)
         viewer.activity.hideMenu()
+        // TachiyomiAT translation support
+        updateTranslationCoords()
+    }
+
+    // TachiyomiAT translation support
+    private fun addTranslationsView() {
+        val translation = page.translation ?: return
+        removeView(translationsView)
+        translationsView = PagerTranslationsView(
+            context,
+            translation = translation,
+            font = font,
+            isRtl = isRtl,
+            minFontSizeSp = minFontSizeSp,
+            allowOverflow = allowOverflow,
+        )
+        if (!showTranslations) translationsView?.hide()
+        addView(translationsView, MATCH_PARENT, MATCH_PARENT)
+    }
+
+    // TachiyomiAT translation support
+    private fun updateTranslationCoords() {
+        if (page.translation == null) return
+        val imageView = pageView as? SubsamplingScaleImageView ?: return
+        val coords = imageView.sourceToViewCoord(0f, 0f) ?: PointF(0f, 0f)
+        translationsView?.viewTLState?.value = coords
+        translationsView?.scaleState?.value = imageView.scale
     }
 
     private fun showErrorLayout(error: Throwable?): ReaderErrorBinding {

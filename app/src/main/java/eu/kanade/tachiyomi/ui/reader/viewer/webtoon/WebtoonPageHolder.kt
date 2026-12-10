@@ -13,14 +13,21 @@ import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.databinding.ReaderErrorBinding
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.translation.data.TranslationFont
+import eu.kanade.translation.presentation.DEFAULT_MIN_FONT_SIZE_SP
+import eu.kanade.translation.presentation.WebtoonTranslationsView
+import eu.kanade.translation.translator.TextTranslatorLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
@@ -28,9 +35,12 @@ import logcat.LogPriority
 import okio.Buffer
 import okio.BufferedSource
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.translation.TranslationPreferences
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 /**
  * Holder of the webtoon reader for a single page of a chapter.
@@ -42,7 +52,25 @@ import tachiyomi.i18n.MR
 class WebtoonPageHolder(
     private val frame: ReaderPageImageView,
     viewer: WebtoonViewer,
+    // TachiyomiAT translation support
+    translationPreferences: TranslationPreferences = Injekt.get(),
+    private val targetLanguage: TextTranslatorLanguage =
+        TextTranslatorLanguage.fromPref(translationPreferences.translateToLanguage()),
+    private val font: TranslationFont = TranslationFont.resolveFor(
+        translationPreferences.translationFont(),
+        targetLanguage.code,
+        translationPreferences.translationFontAutoArabic().get(),
+    ),
+    private val isRtl: Boolean = TranslationFont.usesRtlScript(targetLanguage.code),
+    private val minFontSizeSp: Int = translationPreferences.minFontSize().get().toIntOrNull()
+        ?: DEFAULT_MIN_FONT_SIZE_SP,
+    private val allowOverflow: Boolean = translationPreferences.allowTextOverflow().get(),
+    readerPreferences: ReaderPreferences = Injekt.get(),
 ) : WebtoonBaseHolder(frame, viewer) {
+
+    // TachiyomiAT translation support
+    private var showTranslations = true
+    private var translationsView: WebtoonTranslationsView? = null
 
     /**
      * Loading progress bar to indicate the current progress.
@@ -84,6 +112,16 @@ class WebtoonPageHolder(
         frame.onImageLoaded = { onImageDecoded() }
         frame.onImageLoadError = { error -> setError(error) }
         frame.onScaleChanged = { viewer.activity.hideMenu() }
+        // TachiyomiAT translation support
+        showTranslations = readerPreferences.showTranslations().get()
+        readerPreferences.showTranslations().changes().onEach {
+            showTranslations = it
+            if (it) {
+                translationsView?.show()
+            } else {
+                translationsView?.hide()
+            }
+        }.launchIn(scope)
     }
 
     /**
@@ -144,7 +182,11 @@ class WebtoonPageHolder(
                             progressIndicator.setProgress(value)
                         }
                     }
-                    Page.State.Ready -> setImage()
+                    Page.State.Ready -> {
+                        setImage()
+                        // TachiyomiAT translation support
+                        addTranslationsView()
+                    }
                     is Page.State.Error -> setError(state.error)
                 }
             }
@@ -254,6 +296,24 @@ class WebtoonPageHolder(
     private fun onImageDecoded() {
         progressContainer.isVisible = false
         removeErrorLayout()
+        // TachiyomiAT translation support
+        translationsView?.show()
+    }
+
+    // TachiyomiAT translation support
+    private fun addTranslationsView() {
+        val translation = page?.translation ?: return
+        frame.removeView(translationsView)
+        translationsView = WebtoonTranslationsView(
+            context,
+            translation = translation,
+            font = font,
+            isRtl = isRtl,
+            minFontSizeSp = minFontSizeSp,
+            allowOverflow = allowOverflow,
+        )
+        if (!showTranslations) translationsView?.hide()
+        frame.addView(translationsView, MATCH_PARENT, MATCH_PARENT)
     }
 
     /**

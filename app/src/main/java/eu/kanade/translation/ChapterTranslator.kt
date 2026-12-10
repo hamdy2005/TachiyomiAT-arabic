@@ -47,7 +47,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.translation.MergeSensitivity
 import tachiyomi.domain.translation.TranslationPreferences
-import tachiyomi.i18n.at.ATMR
+import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.InputStream
@@ -184,7 +184,7 @@ class ChapterTranslator(
         val toLang = TextTranslatorLanguage.fromPref(translationPreferences.translateToLanguage())
         val engine = TextTranslators.fromPref(translationPreferences.translationEngine())
         if (engine == TextTranslators.MLKIT && !TextTranslatorLanguage.mlkitSupportedLanguages().contains(toLang)) {
-            context.toast(ATMR.strings.error_mlkit_language_unsupported)
+            context.toast(MR.strings.error_mlkit_language_unsupported)
             return
         }
         val translation = Translation(source, manga, chapter, fromLang, toLang)

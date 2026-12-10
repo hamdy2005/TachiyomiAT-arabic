@@ -59,7 +59,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
     private val isWebtoon: Boolean = false,
 ) : FrameLayout(context, attrs, defStyleAttrs, defStyleRes) {
 
-    private var pageView: View? = null
+    protected var pageView: View? = null
 
     private var stripRequest: Disposable? = null
 

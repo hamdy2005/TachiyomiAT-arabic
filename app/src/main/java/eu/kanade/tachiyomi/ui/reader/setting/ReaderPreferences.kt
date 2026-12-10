@@ -18,6 +18,9 @@ class ReaderPreferences(
     preferenceStore: PreferenceStore,
 ) {
 
+    // TachiyomiAT translation support
+    fun showTranslations() = preferenceStore.getBoolean("show_translations", true)
+
     // region General
 
     val pageTransitions: Preference<Boolean> = preferenceStore.getBoolean("pref_enable_transitions_key", true)

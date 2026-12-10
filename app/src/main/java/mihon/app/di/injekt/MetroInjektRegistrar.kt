@@ -2,13 +2,20 @@ package mihon.app.di.injekt
 
 import android.app.Application
 import android.content.Context
+import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.network.JavaScriptEngine
 import eu.kanade.tachiyomi.network.NetworkHelper
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
 import mihon.app.di.AppGraph
 import mihon.core.metro.GraphProvider
+import eu.kanade.translation.TranslationManager
 import nl.adaptivity.xmlutil.serialization.XML
+import tachiyomi.domain.chapter.interactor.GetChapter
+import tachiyomi.domain.manga.interactor.GetManga
+import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.storage.service.StorageManager
+import tachiyomi.domain.translation.TranslationPreferences
 import uy.kohesive.injekt.api.InjektModule
 import uy.kohesive.injekt.api.InjektRegistrar
 import uy.kohesive.injekt.api.InjektionException
@@ -32,6 +39,15 @@ class MetroInjektRegistrar(
 
         NetworkHelper::class.java to { graph.networkHelper },
         JavaScriptEngine::class.java to { graph.javaScriptEngine },
+
+        // TachiyomiAT translation module
+        TranslationPreferences::class.java to { graph.translationPreferences },
+        TranslationManager::class.java to { graph.translationManager },
+        SourceManager::class.java to { graph.sourceManager },
+        StorageManager::class.java to { graph.storageManager },
+        DownloadProvider::class.java to { graph.downloadProvider },
+        GetChapter::class.java to { graph.getChapter },
+        GetManga::class.java to { graph.getManga },
     )
 
     override fun <R : Any> getInstance(forType: Type): R = getInstanceOrNull(forType)
