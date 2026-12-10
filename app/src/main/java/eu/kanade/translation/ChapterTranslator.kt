@@ -20,6 +20,7 @@ import eu.kanade.translation.translator.TextTranslators
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ensureActive
@@ -177,7 +178,7 @@ class ChapterTranslator(
     }
 
     fun queueChapter(manga: Manga, chapter: Chapter) {
-        val source = sourceManager.get(manga.source) as? HttpSource ?: return
+        val source = runBlocking { sourceManager.get(manga.source) } as? HttpSource ?: return
         if (provider.findTranslationFile(chapter.name, chapter.scanlator, manga.title, source) != null) return
         if (queueState.value.any { it.chapter.id == chapter.id }) return
         val fromLang = TextRecognizerLanguage.fromPref(translationPreferences.translateFromLanguage())

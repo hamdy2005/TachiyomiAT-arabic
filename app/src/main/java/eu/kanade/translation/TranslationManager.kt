@@ -10,6 +10,7 @@ import eu.kanade.translation.data.TranslationProvider
 import eu.kanade.translation.model.PageTranslation
 import eu.kanade.translation.model.Translation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
@@ -86,7 +87,7 @@ class TranslationManager(
         mangaTitle: String,
         sourceId: Long,
     ): Boolean {
-        val source = sourceManager.get(sourceId)
+        val source = runBlocking { sourceManager.get(sourceId) }
         if (source == null) return false
         val file = provider.findTranslationFile(chapterName, chapterScanlator, mangaTitle, source)
         return file?.exists() == true
