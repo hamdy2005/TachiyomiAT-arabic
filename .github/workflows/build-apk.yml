@@ -24,11 +24,11 @@ jobs:
       - name: Build debug APK
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleStandardDebug -Pinclude-telemetry=false
+          ./gradlew --no-daemon assembleDebug -Pinclude-telemetry=false
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: mihon-arabic-debug-apk
-          path: app/build/outputs/apk/standard/debug/*.apk
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
