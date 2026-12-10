@@ -38,11 +38,11 @@ object SettingsTranslationScreen : SearchableSettings {
         val translationPreferences = remember { Injekt.get<TranslationPreferences>() }
         return listOf(
             Preference.PreferenceItem.SwitchPreference(
-                pref = translationPreferences.autoTranslateAfterDownload(),
+                preference = translationPreferences.autoTranslateAfterDownload(),
                 title = stringResource(MR.strings.pref_translate_after_downloading),
             ),
             Preference.PreferenceItem.ListPreference(
-                pref = translationPreferences.translationFont(),
+                preference = translationPreferences.translationFont(),
                 title = stringResource(MR.strings.pref_reader_font),
                 entries = entries.withIndex().associate { it.index to it.value.label }.toImmutableMap(),
             ),
@@ -63,12 +63,12 @@ object SettingsTranslationScreen : SearchableSettings {
             title = stringResource(MR.strings.pref_group_setup),
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.ListPreference(
-                    pref = translationPreferences.translateFromLanguage(),
+                    preference = translationPreferences.translateFromLanguage(),
                     title = stringResource(MR.strings.pref_translate_from),
                     entries = fromLangs.associate { it.name to it.label }.toImmutableMap(),
                 ),
                 Preference.PreferenceItem.ListPreference(
-                    pref = translationPreferences.translateToLanguage(),
+                    preference = translationPreferences.translateToLanguage(),
                     title = stringResource(MR.strings.pref_translate_to),
                     entries = toLangs.associate { it.name to it.label }.toImmutableMap(),
                 ),
@@ -85,17 +85,17 @@ object SettingsTranslationScreen : SearchableSettings {
             title = stringResource(MR.strings.pref_group_engine),
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.ListPreference(
-                    pref = translationPreferences.translationEngine(),
+                    preference = translationPreferences.translationEngine(),
                     title = stringResource(MR.strings.pref_translator_engine),
                     entries = engines.withIndex().associate { it.index to it.value.label }.toImmutableMap(),
                 ),
                 Preference.PreferenceItem.EditTextPreference(
-                    pref = translationPreferences.translationEngineApiKey(),
+                    preference = translationPreferences.translationEngineApiKey(),
                     subtitle = stringResource(MR.strings.pref_sub_engine_api_key),
                     title = stringResource(MR.strings.pref_engine_api_key),
                 ),
                 Preference.PreferenceItem.ListPreference(
-                    pref = translationPreferences.translationEngineModel(),
+                    preference = translationPreferences.translationEngineModel(),
                     title = stringResource(MR.strings.pref_engine_model_preset),
                     subtitleProvider = { value, entries -> entries[value] ?: value },
                     entries = GEMINI_MODEL_PRESETS,
@@ -113,26 +113,26 @@ object SettingsTranslationScreen : SearchableSettings {
             title = stringResource(MR.strings.pref_group_bubbles),
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
-                    pref = translationPreferences.translationFontAutoArabic(),
+                    preference = translationPreferences.translationFontAutoArabic(),
                     title = stringResource(MR.strings.pref_translate_arabic_font),
                     subtitle = stringResource(MR.strings.pref_translate_arabic_font_summary),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
-                    pref = translationPreferences.mergeBlocks(),
+                    preference = translationPreferences.mergeBlocks(),
                     title = stringResource(MR.strings.pref_translate_merge_blocks),
                 ),
                 Preference.PreferenceItem.ListPreference(
-                    pref = translationPreferences.mergeSensitivity(),
+                    preference = translationPreferences.mergeSensitivity(),
                     title = stringResource(MR.strings.pref_translate_merge_sensitivity),
                     entries = sensitivities.associate { it.name to it.label }.toImmutableMap(),
                 ),
                 Preference.PreferenceItem.EditTextPreference(
-                    pref = translationPreferences.minFontSize(),
+                    preference = translationPreferences.minFontSize(),
                     title = stringResource(MR.strings.pref_translate_min_font_size),
                     subtitle = stringResource(MR.strings.pref_translate_min_font_size_summary),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
-                    pref = translationPreferences.allowTextOverflow(),
+                    preference = translationPreferences.allowTextOverflow(),
                     title = stringResource(MR.strings.pref_translate_allow_overflow),
                     subtitle = stringResource(MR.strings.pref_translate_allow_overflow_summary),
                 ),
@@ -148,16 +148,16 @@ object SettingsTranslationScreen : SearchableSettings {
             title = stringResource(MR.strings.pref_group_advanced),
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.EditTextPreference(
-                    pref = translationPreferences.translationEngineModel(),
+                    preference = translationPreferences.translationEngineModel(),
                     title = stringResource(MR.strings.pref_engine_model),
                     subtitle = stringResource(MR.strings.pref_engine_model_summary),
                 ),
                 Preference.PreferenceItem.EditTextPreference(
-                    pref = translationPreferences.translationEngineTemperature(),
+                    preference = translationPreferences.translationEngineTemperature(),
                     title = stringResource(MR.strings.pref_engine_temperature),
                 ),
                 Preference.PreferenceItem.EditTextPreference(
-                    pref = translationPreferences.translationEngineMaxOutputTokens(),
+                    preference = translationPreferences.translationEngineMaxOutputTokens(),
                     title = stringResource(MR.strings.pref_engine_max_output),
                 ),
             ),

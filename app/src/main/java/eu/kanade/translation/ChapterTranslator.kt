@@ -39,7 +39,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToStream
 import logcat.LogPriority
 import mihon.core.archive.archiveReader
-import tachiyomi.core.common.util.lang.launchIO
+import eu.kanade.translation.launchIO
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
@@ -216,6 +216,7 @@ class ChapterTranslator(
             val chapterPath = downloadProvider.findChapterDir(
                 translation.chapter.name,
                 translation.chapter.scanlator,
+                translation.chapter.url,
                 translation.manga.title,
                 translation.source,
             )!!
