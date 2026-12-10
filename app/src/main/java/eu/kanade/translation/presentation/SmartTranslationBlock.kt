@@ -102,7 +102,7 @@ fun SmartTranslationBlock(
                 while (low <= high) {
                     val mid = (low + high) / 2
                     val result = measureAt(mid)
-                    if (result.height <= allowedHeight && result.size.width <= maxWidthPx) {
+                    if (result.height <= allowedHeight && result.width <= maxWidthPx) {
                         fits = mid
                         low = mid + 1
                     } else {
