@@ -34,6 +34,9 @@ class WebtoonTranslationsView :
     private val translation: PageTranslation
     private val font: TranslationFont
     private val fontFamily: FontFamily
+    private val isRtl: Boolean
+    private val minFontSizeSp: Int
+    private val allowOverflow: Boolean
 
     constructor(
         context: Context,
@@ -46,6 +49,9 @@ class WebtoonTranslationsView :
             resId = font.res,
             weight = FontWeight.Bold,
         ).toFontFamily()
+        this.isRtl = false
+        this.minFontSizeSp = DEFAULT_MIN_FONT_SIZE_SP
+        this.allowOverflow = true
     }
 
     constructor(
@@ -54,6 +60,9 @@ class WebtoonTranslationsView :
         defStyleAttr: Int = 0,
         translation: PageTranslation,
         font: TranslationFont? = null,
+        isRtl: Boolean = false,
+        minFontSizeSp: Int = DEFAULT_MIN_FONT_SIZE_SP,
+        allowOverflow: Boolean = true,
     ) : super(context, attrs, defStyleAttr) {
         this.translation = translation
         this.font = font ?: TranslationFont.ANIME_ACE
@@ -61,6 +70,9 @@ class WebtoonTranslationsView :
             resId = this.font.res,
             weight = FontWeight.Bold,
         ).toFontFamily()
+        this.isRtl = isRtl
+        this.minFontSizeSp = minFontSizeSp
+        this.allowOverflow = allowOverflow
     }
 
     @Composable
@@ -112,6 +124,9 @@ class WebtoonTranslationsView :
                 block = block,
                 scaleFactor = scaleFactor,
                 fontFamily = fontFamily,
+                isRtl = isRtl,
+                minFontSizeSp = minFontSizeSp,
+                allowOverflow = allowOverflow,
             )
         }
     }

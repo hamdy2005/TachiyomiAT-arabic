@@ -17,6 +17,17 @@
     <string name="pref_engine_api_key">LLM Api Key</string>
     <string name="pref_group_advanced">Advanced Settings</string>
     <string name="pref_engine_model">LLM Model</string>
+    <string name="pref_engine_model_summary">Any model id; overrides the preset</string>
+    <string name="pref_engine_model_preset">LLM Model (preset)</string>
     <string name="pref_engine_temperature">LLM Temperature</string>
     <string name="pref_engine_max_output">LLM Max Output Token Count</string>
+    <string name="pref_group_bubbles">Bubbles &amp; Text</string>
+    <string name="pref_translate_arabic_font">Arabic font</string>
+    <string name="pref_translate_arabic_font_summary">Use a bundled Arabic font when the target language is Arabic</string>
+    <string name="pref_translate_merge_blocks">Merge split bubbles</string>
+    <string name="pref_translate_merge_sensitivity">Bubble merge sensitivity</string>
+    <string name="pref_translate_min_font_size">Minimum font size (sp)</string>
+    <string name="pref_translate_min_font_size_summary">Text never shrinks below this size</string>
+    <string name="pref_translate_allow_overflow">Allow text to overflow the bubble</string>
+    <string name="pref_translate_allow_overflow_summary">Keep the text readable instead of shrinking it to fit</string>
 </resources>

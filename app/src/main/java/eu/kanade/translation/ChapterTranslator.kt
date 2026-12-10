@@ -45,6 +45,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.translation.MergeSensitivity
 import tachiyomi.domain.translation.TranslationPreferences
 import tachiyomi.i18n.at.ATMR
 import uy.kohesive.injekt.Injekt
@@ -269,25 +270,44 @@ class ChapterTranslator(
                 ),
             )
         }
-        // Smart merge overlapping text blocks
-        translation.blocks = smartMergeBlocks(translation.blocks, 50, 30, 30)
+        // Smart merge of blocks that belong to the same bubble. The tolerances scale with the
+        // page size instead of being fixed pixel values.
+        translation.blocks = mergeSplitBubbles(translation.blocks, width.toFloat(), height.toFloat())
 
         return translation
     }
 
-    private fun smartMergeBlocks(
+    /**
+     * Merges text blocks that belong to the same speech bubble.
+     *
+     * The tolerances used to be absolute pixels (50/30/30), which only fit the page resolution they
+     * were tuned on: on bigger scans one bubble was split into several blocks, and on smaller ones
+     * neighbouring bubbles were glued together. They are now a percentage of the page size and can
+     * be tuned from the settings screen.
+     */
+    private fun mergeSplitBubbles(
         blocks: List<TranslationBlock>,
-        widthThreshold: Int,
-        xThreshold: Int,
-        yThreshold: Int,
+        imgWidth: Float,
+        imgHeight: Float,
     ): MutableList<TranslationBlock> {
-        if (blocks.isEmpty()) return mutableListOf()
+        if (blocks.size < 2) return blocks.toMutableList()
+        if (!translationPreferences.mergeBlocks().get()) return blocks.toMutableList()
 
+        val sensitivity = runCatching {
+            MergeSensitivity.valueOf(translationPreferences.mergeSensitivity().get())
+        }.getOrDefault(MergeSensitivity.NORMAL)
+
+        val widthTolerance = imgWidth * sensitivity.widthPercent / 100f
+        val xTolerance = imgWidth * sensitivity.xPercent / 100f
+        val yGapTolerance = imgHeight * sensitivity.yGapPercent / 100f
+
+        // Reading order first, so merging only ever joins a block with the one below it.
+        val ordered = blocks.sortedWith(compareBy({ it.y }, { it.x }))
         val merged = mutableListOf<TranslationBlock>()
-        var current = blocks[0]
-        for (i in 1 until blocks.size) {
-            val next = blocks[i]
-            if (shouldMergeTextBlock(current, next, widthThreshold, xThreshold, yThreshold)) {
+        var current = ordered.first()
+        for (i in 1 until ordered.size) {
+            val next = ordered[i]
+            if (shouldMergeTextBlock(current, next, widthTolerance, xTolerance, yGapTolerance)) {
                 current = mergeTextBlock(current, next)
             } else {
                 merged.add(current)
@@ -301,14 +321,30 @@ class ChapterTranslator(
     private fun shouldMergeTextBlock(
         a: TranslationBlock,
         b: TranslationBlock,
-        widthThreshold: Int,
-        xThreshold: Int,
-        yThreshold: Int,
+        widthTolerance: Float,
+        xTolerance: Float,
+        yGapTolerance: Float,
     ): Boolean {
-        val isWidthSimilar = (b.width < a.width) || (abs(a.width - b.width) < widthThreshold)
-        val isXClose = abs(a.x - b.x) < xThreshold
-        val isYClose = (b.y - (a.y + a.height)) < yThreshold
-        return isWidthSimilar && isXClose && isYClose
+        if (abs(a.angle - b.angle) > 10f) return false
+
+        val minWidth = minOf(a.width, b.width)
+        if (minWidth <= 0f) return false
+
+        // Same column: the boxes have to overlap horizontally, or at least share a centre.
+        val overlapX = minOf(a.x + a.width, b.x + b.width) - maxOf(a.x, b.x)
+        val overlapRatio = overlapX / minWidth
+        val centersClose = abs((a.x + a.width / 2f) - (b.x + b.width / 2f)) < xTolerance
+        if (overlapRatio < 0.5f && !centersClose) return false
+
+        // Similar width, either within the tolerance or close enough in relative terms.
+        val widthDiff = abs(a.width - b.width)
+        val relativeWidthDiff = widthDiff / maxOf(a.width, b.width)
+        if (widthDiff > widthTolerance && relativeWidthDiff > 0.2f) return false
+
+        // b has to start below a's top edge and follow it within the gap tolerance.
+        if (b.y + b.height <= a.y) return false
+        val verticalGap = b.y - (a.y + a.height)
+        return verticalGap < yGapTolerance
     }
 
     private fun mergeTextBlock(a: TranslationBlock, b: TranslationBlock): TranslationBlock {

@@ -6,7 +6,6 @@ import android.util.AttributeSet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.wrapContentSize
@@ -14,11 +13,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.text.font.Font
@@ -37,6 +34,9 @@ class PagerTranslationsView :
     private val translation: PageTranslation
     private val font: TranslationFont
     private val fontFamily: FontFamily
+    private val isRtl: Boolean
+    private val minFontSizeSp: Int
+    private val allowOverflow: Boolean
 
     constructor(
         context: Context,
@@ -49,6 +49,9 @@ class PagerTranslationsView :
             resId = font.res,
             weight = FontWeight.Bold,
         ).toFontFamily()
+        this.isRtl = false
+        this.minFontSizeSp = DEFAULT_MIN_FONT_SIZE_SP
+        this.allowOverflow = true
     }
 
     constructor(
@@ -57,6 +60,9 @@ class PagerTranslationsView :
         defStyleAttr: Int = 0,
         translation: PageTranslation,
         font: TranslationFont? = null,
+        isRtl: Boolean = false,
+        minFontSizeSp: Int = DEFAULT_MIN_FONT_SIZE_SP,
+        allowOverflow: Boolean = true,
     ) : super(context, attrs, defStyleAttr) {
         this.translation = translation
         this.font = font ?: TranslationFont.ANIME_ACE
@@ -64,6 +70,9 @@ class PagerTranslationsView :
             resId = this.font.res,
             weight = FontWeight.Bold,
         ).toFontFamily()
+        this.isRtl = isRtl
+        this.minFontSizeSp = minFontSizeSp
+        this.allowOverflow = allowOverflow
     }
 
     val scaleState = MutableStateFlow(1f)
@@ -110,6 +119,9 @@ class PagerTranslationsView :
                 block = block,
                 scaleFactor = zoomScale,
                 fontFamily = fontFamily,
+                isRtl = isRtl,
+                minFontSizeSp = minFontSizeSp,
+                allowOverflow = allowOverflow,
             )
         }
     }

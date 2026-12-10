@@ -19,7 +19,9 @@ import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.translation.data.TranslationFont
+import eu.kanade.translation.presentation.DEFAULT_MIN_FONT_SIZE_SP
 import eu.kanade.translation.presentation.WebtoonTranslationsView
+import eu.kanade.translation.translator.TextTranslatorLanguage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.collectLatest
@@ -51,7 +53,17 @@ class WebtoonPageHolder(
     viewer: WebtoonViewer,
     // TachiyomiAT
     translationPreferences: TranslationPreferences = Injekt.get(),
-    private val font: TranslationFont = TranslationFont.fromPref(translationPreferences.translationFont()),
+    private val targetLanguage: TextTranslatorLanguage =
+        TextTranslatorLanguage.fromPref(translationPreferences.translateToLanguage()),
+    private val font: TranslationFont = TranslationFont.resolveFor(
+        translationPreferences.translationFont(),
+        targetLanguage.code,
+        translationPreferences.translationFontAutoArabic().get(),
+    ),
+    private val isRtl: Boolean = TranslationFont.usesRtlScript(targetLanguage.code),
+    private val minFontSizeSp: Int = translationPreferences.minFontSize().get().toIntOrNull()
+        ?: DEFAULT_MIN_FONT_SIZE_SP,
+    private val allowOverflow: Boolean = translationPreferences.allowTextOverflow().get(),
     readerPreferences: ReaderPreferences = Injekt.get(),
 ) : WebtoonBaseHolder(frame, viewer) {
 
@@ -294,7 +306,14 @@ class WebtoonPageHolder(
     private fun addTranslationsView() {
         if (page?.translation == null) return
         frame.removeView(translationsView)
-        translationsView = WebtoonTranslationsView(context, translation = page!!.translation!!, font = font)
+        translationsView = WebtoonTranslationsView(
+            context,
+            translation = page!!.translation!!,
+            font = font,
+            isRtl = isRtl,
+            minFontSizeSp = minFontSizeSp,
+            allowOverflow = allowOverflow,
+        )
         if (!showTranslations) translationsView?.hide()
         frame.addView(translationsView, MATCH_PARENT, MATCH_PARENT)
     }
